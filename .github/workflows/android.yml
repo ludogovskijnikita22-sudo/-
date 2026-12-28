@@ -7,37 +7,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Unpack ZIP
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build
         run: |
           test "$(ls *.zip | wc -l)" -eq 1 || { echo "Нужен ровно один ZIP в репозитории"; exit 1; }
           unzip -q ./*.zip -d unpacked
-          V="$(find unpacked -name ProjectVersion.txt | head -n 1)"
-          test -n "$V" || { echo "В ZIP нет проекта Unity"; exit 1; }
-          mv "$(dirname "$(dirname "$V")")" project
-
-      - name: Check license
-        env:
-          LIC: ${{ secrets.UNITY_LICENSE }}
-        run: test -n "$LIC" || { echo "Не добавлен секрет UNITY_LICENSE"; exit 1; }
-
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
-
-      - uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: project
-          targetPlatform: Android
-          buildMethod: Builder.Build
-          versioning: None
-          allowDirtyBuild: true
-
+          bash unpacked/SIEngine/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: SurvivalIsland-APK
-          path: project/build/Android/*.apk
+          path: unpacked/SIEngine/out/SurvivalIsland.apk
           if-no-files-found: error
