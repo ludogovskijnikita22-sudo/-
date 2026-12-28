@@ -1,0 +1,29 @@
+name: Build APK
+on:
+  push:
+    paths: ['**.zip', '.github/workflows/android.yml']
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Godot
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
+          mv /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
+          cp /root/.config/godot/editor_settings-4*.tres ~/.config/godot/
+      - name: Unzip and build
+        run: |
+          test "$(ls *.zip | wc -l)" -eq 1 || { echo "Нужен ровно один ZIP в репозитории"; exit 1; }
+          unzip -q *.zip -d game
+          cd game
+          mkdir -p build
+          godot --headless --import
+          godot --headless --export-debug "Android" build/game.apk
+          test -f build/game.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-apk
+          path: game/build/game.apk
